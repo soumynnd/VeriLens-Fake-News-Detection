@@ -26,11 +26,6 @@ const headerModelBadge = document.getElementById("headerModelBadge");
 const headerStatusDot = document.getElementById("headerStatusDot");
 const headerModelName = document.getElementById("headerModelName");
 
-const tabAnalysisBtn = document.getElementById("tabAnalysisBtn");
-const tabBenchmarkBtn = document.getElementById("tabBenchmarkBtn");
-const panelAnalysis = document.getElementById("panelAnalysis");
-const panelBenchmark = document.getElementById("panelBenchmark");
-
 const emptyState = document.getElementById("emptyState");
 const analyzingCard = document.getElementById("analyzingCard");
 const analyzingSub = document.getElementById("analyzingSub");
@@ -41,16 +36,13 @@ const resultCard = document.getElementById("resultCard");
 const verdictBanner = document.getElementById("verdictBanner");
 const verdictLeft = document.getElementById("verdictLeft");
 const copyReportBtn = document.getElementById("copyReportBtn");
-const modelUsedEl = document.getElementById("modelUsed");
 const confidenceValueEl = document.getElementById("confidenceValue");
 const progressTrack = document.getElementById("progressTrack");
-const progressFill = document.getElementById("progressFill");
 const probRealText = document.getElementById("probRealText");
 const probFakeText = document.getElementById("probFakeText");
 const dualBarReal = document.getElementById("dualBarReal");
 const dualBarFake = document.getElementById("dualBarFake");
 
-const signalsWrap = document.getElementById("signalsWrap");
 const statsGrid = document.getElementById("statsGrid");
 
 const googleSection = document.getElementById("googleSection");
@@ -59,9 +51,6 @@ const googleSummary = document.getElementById("googleSummary");
 const googleQueryWrap = document.getElementById("googleQueryWrap");
 const googleSearchLink = document.getElementById("googleSearchLink");
 const sourcesList = document.getElementById("sourcesList");
-
-const benchmarkMeta = document.getElementById("benchmarkMeta");
-const benchmarkBody = document.getElementById("benchmarkBody");
 
 const historyList = document.getElementById("historyList");
 const historyCount = document.getElementById("historyCount");
@@ -73,7 +62,6 @@ const PREDICT_URL = `${BASE_ORIGIN}/predict`;
 const MODEL_INFO_URL = `${BASE_ORIGIN}/model-info`;
 
 let stepTimers = [];
-let activeModelName = "";
 let lastReportData = null;
 let activeHistoryId = null;
 let historyFilter = "all";
@@ -89,16 +77,6 @@ function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str ?? "";
   return div.innerHTML;
-}
-
-function switchTab(tabName) {
-  const isAnalysis = tabName === "analysis";
-  tabAnalysisBtn.classList.toggle("active", isAnalysis);
-  tabBenchmarkBtn.classList.toggle("active", !isAnalysis);
-  tabAnalysisBtn.setAttribute("aria-selected", String(isAnalysis));
-  tabBenchmarkBtn.setAttribute("aria-selected", String(!isAnalysis));
-  panelAnalysis.classList.toggle("active", isAnalysis);
-  panelBenchmark.classList.toggle("active", !isAnalysis);
 }
 
 function updateWordCount() {
@@ -146,7 +124,6 @@ function setStepState(activeIdx) {
 }
 
 function startAnalyzingAnimation(withGoogleCheck) {
-  switchTab("analysis");
   clearStepTimers();
   emptyState.style.display = "none";
   resultCard.classList.remove("visible");
@@ -172,25 +149,6 @@ function finishAnalyzingAnimation() {
   analyzingCard.classList.remove("visible");
 }
 
-function renderSignals(signals) {
-  if (!Array.isArray(signals) || signals.length === 0) {
-    signalsWrap.innerHTML = `<span class="sub-heading-hint">No strong lexical n-grams extracted.</span>`;
-    return;
-  }
-  signalsWrap.innerHTML = signals
-    .map((sig) => {
-      const cls = sig.direction === "Fake" ? "fake" : "real";
-      const arrow = sig.direction === "Fake" ? "Fake cue" : "Real cue";
-      return `
-        <span class="signal-chip ${cls}" title="Weight magnitude: ${sig.impact}">
-          <span>${escapeHtml(sig.term)}</span>
-          <span class="signal-dir">&middot; ${arrow}</span>
-        </span>
-      `;
-    })
-    .join("");
-}
-
 function renderLinguisticStats(stats) {
   if (!stats) {
     statsGrid.innerHTML = "";
@@ -204,8 +162,7 @@ function renderLinguisticStats(stats) {
     { label: "Words", value: stats.word_count, flagged: false },
     { label: "Sentences", value: stats.sentence_count, flagged: false },
     { label: "ALL-CAPS", value: `${upperPct}%`, flagged: upperFlagged },
-    { label: "Exclamations", value: stats.exclamation_count, flagged: exclamFlagged },
-    { label: "Avg Word Len", value: stats.avg_word_length, flagged: false }
+    { label: "Exclamations", value: stats.exclamation_count, flagged: exclamFlagged }
   ];
 
   statsGrid.innerHTML = cards
@@ -217,36 +174,6 @@ function renderLinguisticStats(stats) {
       </div>
     `
     )
-    .join("");
-}
-
-function renderBenchmarkTable(allResults, winningModel, datasetSource) {
-  if (datasetSource) {
-    benchmarkMeta.textContent = `Dataset: ${datasetSource} · 80/20 stratified train-test evaluation`;
-  }
-  if (!Array.isArray(allResults) || allResults.length === 0) {
-    benchmarkBody.innerHTML = `<tr><td colspan="5">No benchmark metrics available.</td></tr>`;
-    return;
-  }
-
-  benchmarkBody.innerHTML = allResults
-    .map((row) => {
-      const isWinner = row.name === winningModel;
-      return `
-        <tr class="${isWinner ? "winner-row" : ""}">
-          <td>
-            <div class="pipeline-cell">
-              <span>${escapeHtml(row.name)}</span>
-              ${isWinner ? '<span class="winner-tag">Best</span>' : ""}
-            </div>
-          </td>
-          <td class="num">${(row.accuracy * 100).toFixed(1)}%</td>
-          <td class="num">${(row.precision * 100).toFixed(1)}%</td>
-          <td class="num">${(row.recall * 100).toFixed(1)}%</td>
-          <td class="num">${(row.f1 * 100).toFixed(1)}%</td>
-        </tr>
-      `;
-    })
     .join("");
 }
 
@@ -319,11 +246,8 @@ function renderResult(data) {
       </div>
     `;
 
-  modelUsedEl.textContent = data.model_used;
   confidenceValueEl.textContent = `${pct.toFixed(1)}%`;
   progressTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
-  progressFill.className = `progress-fill ${isFake ? "fake" : "real"}`;
-  progressFill.style.width = "0%";
 
   const probs = data.probabilities || {
     Real: isFake ? 1 - data.confidence : data.confidence,
@@ -336,21 +260,11 @@ function renderResult(data) {
   dualBarReal.style.width = `${realPct}%`;
   dualBarFake.style.width = `${fakePct}%`;
 
-  renderSignals(data.top_signals);
   renderLinguisticStats(data.linguistic_stats);
   renderGoogleCheck(data.google_check);
 
-  if (Array.isArray(data.all_results) && data.all_results.length > 0) {
-    renderBenchmarkTable(data.all_results, data.model_used, null);
-  }
-
   emptyState.style.display = "none";
   resultCard.classList.add("visible");
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      progressFill.style.width = `${pct}%`;
-    });
-  });
 }
 
 function getHistory() {
@@ -518,11 +432,10 @@ async function loadModelInfo() {
     const res = await fetch(MODEL_INFO_URL);
     if (!res.ok) return;
     const data = await res.json();
-    activeModelName = data.model_used || "NLP Classifier";
-    headerModelName.textContent = activeModelName;
+    const modelName = data.model_used || "NLP Classifier";
+    headerModelName.textContent = modelName;
     headerStatusDot.classList.add("online");
-    headerModelBadge.title = `Active backend model: ${activeModelName}`;
-    renderBenchmarkTable(data.all_results, activeModelName, data.dataset_source);
+    headerModelBadge.title = `Active backend model: ${modelName}`;
   } catch {
     headerModelName.textContent = "Offline";
   }
@@ -532,9 +445,6 @@ async function copyReportToClipboard() {
   if (!lastReportData) return;
   const d = lastReportData;
   const probs = d.probabilities || {};
-  const signals = (d.top_signals || [])
-    .map((s) => `${s.term} (${s.direction})`)
-    .join(", ");
   const gc = d.google_check
     ? `Google News Check: ${STATUS_LABELS[d.google_check.status] || d.google_check.status} — ${d.google_check.summary}`
     : "Google News Check: Skipped";
@@ -545,7 +455,6 @@ async function copyReportToClipboard() {
     `Verdict: Likely ${d.prediction} News (${(d.confidence * 100).toFixed(1)}% confidence)`,
     `Probabilities: Real ${(probs.Real * 100 || 0).toFixed(1)}% | Fake ${(probs.Fake * 100 || 0).toFixed(1)}%`,
     `Model: ${d.model_used}`,
-    `Top Signals: ${signals || "N/A"}`,
     `Style Stats: ${d.linguistic_stats.word_count} words, ${d.linguistic_stats.sentence_count} sentences, ${Math.round(d.linguistic_stats.uppercase_ratio * 100)}% ALL-CAPS, ${d.linguistic_stats.exclamation_count} exclamations`,
     gc
   ].join("\n");
@@ -630,17 +539,13 @@ historyList.addEventListener("click", (e) => {
   textInput.value = chosen.text || "";
   updateWordCount();
   hideError();
-  switchTab("analysis");
   if (chosen.result) {
     renderResult(chosen.result);
   }
   renderHistory();
 });
 
-tabAnalysisBtn.addEventListener("click", () => switchTab("analysis"));
-tabBenchmarkBtn.addEventListener("click", () => switchTab("benchmark"));
 copyReportBtn.addEventListener("click", copyReportToClipboard);
-
 textInput.addEventListener("input", updateWordCount);
 form.addEventListener("submit", analyzeArticle);
 
