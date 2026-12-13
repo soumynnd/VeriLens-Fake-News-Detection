@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriLens — Fake News Detection Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">VeriLens Fake News Detection</h1>
+          <p class="brand-subtitle">Explainable NLP classification, linguistic forensics, and live Google News cross-checking.</p>
+        </div>
+      </div>
+
+      <div class="header-model-badge" id="headerModelBadge" aria-live="polite">
+        <span class="status-dot" id="headerStatusDot" aria-hidden="true"></span>
+        <span>Model: <strong id="headerModelName">Loading...</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="workspace-grid">
+      <!-- Left Column: Input + Recent History -->
+      <div class="left-column">
+        <section class="card" aria-label="Article submission form">
+          <div class="card-header">
+            <h2 class="card-title">Article Content</h2>
+            <div class="quick-pills">
+              <button type="button" class="btn-chip fake-sample" id="loadFakeBtn">Load Sample Fake News</button>
+              <button type="button" class="btn-chip real-sample" id="loadRealBtn">Load Sample Real News</button>
+            </div>
+          </div>
+
+          <form id="analyzeForm" novalidate>
+            <div class="field">
+              <div class="field-top">
+                <label for="title">Article Headline</label>
+              </div>
+              <input
+                type="text"
+                id="title"
+                name="title"
+                placeholder="e.g., Federal Reserve Leaves Interest Rates Unchanged Amid Inflation Outlook"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field">
+              <div class="field-top">
+                <label for="text">Article Body</label>
+                <span class="counter-text" id="wordCount">0 words · 0 chars</span>
+              </div>
+              <textarea
+                id="text"
+                name="text"
+                placeholder="Paste the full news article body here for NLP and stylistic analysis..."
+              ></textarea>
+            </div>
+
+            <div class="form-footer">
+              <div class="footer-options">
+                <label class="toggle-check">
+                  <input type="checkbox" id="crossCheckToggle" checked />
+                  <span>Cross-check headlines on Google News</span>
+                </label>
+                <span class="shortcut-hint">Shortcut: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to analyze</span>
+              </div>
+
+              <div class="btn-group">
+                <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
+                <button type="submit" class="btn-primary" id="submitBtn">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span class="btn-label">Analyze Article</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="alert-error" id="errorAlert" role="alert"></div>
+        </section>
+
+        <!-- Recent Checks History -->
+        <section class="card" aria-label="Recent checks history">
+          <div class="history-card-header">
+            <div class="history-title-group">
+              <h2 class="card-title">Recent Checks</h2>
+              <span class="history-count-pill" id="historyCount">0 / 5</span>
+            </div>
+            <div class="history-controls">
+              <div class="history-filters" id="historyFilters" role="group" aria-label="Filter recent checks">
+                <button type="button" class="filter-pill active" data-filter="all">All</button>
+                <button type="button" class="filter-pill" data-filter="Real">Real</button>
+                <button type="button" class="filter-pill" data-filter="Fake">Fake</button>
+              </div>
+              <button type="button" class="btn-link-muted" id="clearHistoryBtn">Clear All</button>
+            </div>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Unified Analysis & Benchmark Card -->
+      <div class="right-column">
+        <section class="card results-shell" aria-label="Analysis and model benchmark results">
+          <div class="tabs-header" role="tablist" aria-label="Dashboard views">
+            <button type="button" class="tab-btn active" id="tabAnalysisBtn" role="tab" aria-selected="true">
+              Analysis Report
+            </button>
+            <button type="button" class="tab-btn" id="tabBenchmarkBtn" role="tab" aria-selected="false">
+              Model Benchmark (4 Pipelines)
+            </button>
+          </div>
+
+          <!-- Tab 1: Analysis Output -->
+          <div class="tab-panel active" id="panelAnalysis" role="tabpanel">
+            <div class="empty-state" id="emptyState">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </div>
+              <h2>Ready to Inspect an Article</h2>
+              <p>Submit a news headline and body text, or use the quick sample buttons to inspect:</p>
+              <ul class="feature-list">
+                <li>
+                  <span class="feature-num">1</span>
+                  <span><strong>Dual Probability Verdict:</strong> Class probability breakdown (Real % vs. Fake %) and calibrated confidence score.</span>
+                </li>
+                <li>
+                  <span class="feature-num">2</span>
+                  <span><strong>Explainable AI Signals:</strong> Top weighted tokens/n-grams showing why the classifier leaned Fake or Real.</span>
+                </li>
+                <li>
+                  <span class="feature-num">3</span>
+                  <span><strong>Linguistic Forensics &amp; Google News:</strong> Style metrics alongside live public news corroboration.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="analyzing-card" id="analyzingCard" aria-live="polite" aria-label="Analyzing progress">
+              <div class="scan-bar" aria-hidden="true"></div>
+              <div class="analyzing-header">
+                <div class="radar-pulse" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </div>
+                <div>
+                  <div class="analyzing-title">Analyzing article...</div>
+                  <div class="analyzing-sub" id="analyzingSub">Running NLP classifier and live verification</div>
+                </div>
+              </div>
+
+              <ul class="steps-list">
+                <li class="step-item" data-step="0">
+                  <span class="step-dot"></span>
+                  <span>Preprocessing text &amp; computing stylistic metrics</span>
+                </li>
+                <li class="step-item" data-step="1">
+                  <span class="step-dot"></span>
+                  <span>Evaluating TF-IDF n-grams &amp; XAI signal weights</span>
+                </li>
+                <li class="step-item" data-step="2" id="stepGoogle">
+                  <span class="step-dot"></span>
+                  <span>Cross-checking headlines on Google News</span>
+                </li>
+                <li class="step-item" data-step="3">
+                  <span class="step-dot"></span>
+                  <span>Preparing final report</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="result-card" id="resultCard" aria-live="polite">
+              <div class="verdict-banner" id="verdictBanner">
+                <div class="verdict-left" id="verdictLeft"></div>
+                <button type="button" class="btn-copy" id="copyReportBtn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <span>Copy Report</span>
+                </button>
+              </div>
+
+              <div class="prob-section">
+                <div class="confidence-header">
+                  <span>Predicted Confidence</span>
+                  <span class="confidence-value" id="confidenceValue">0%</span>
+                </div>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+                  <div class="progress-fill" id="progressFill"></div>
+                </div>
+
+                <div class="dual-prob-box">
+                  <div class="dual-prob-labels">
+                    <span class="prob-real-txt" id="probRealText">Real: 0.0%</span>
+                    <span class="prob-fake-txt" id="probFakeText">Fake: 0.0%</span>
+                  </div>
+                  <div class="dual-bar">
+                    <div class="dual-bar-real" id="dualBarReal" style="width: 50%;"></div>
+                    <div class="dual-bar-fake" id="dualBarFake" style="width: 50%;"></div>
+                  </div>
+                </div>
+
+                <div class="result-model-row">
+                  <span>Active Pipeline</span>
+                  <span class="model-pill" id="modelUsed"></span>
+                </div>
+              </div>
+
+              <!-- Explainable AI Signals -->
+              <div class="sub-section">
+                <div class="sub-heading">
+                  <span class="sub-heading-title">Top Influential Signals (XAI)</span>
+                  <span class="sub-heading-hint">Highest-impact n-grams from text</span>
+                </div>
+                <div class="signals-wrap" id="signalsWrap"></div>
+              </div>
+
+              <!-- Linguistic Forensics -->
+              <div class="sub-section">
+                <div class="sub-heading">
+                  <span class="sub-heading-title">Linguistic Style Forensics</span>
+                  <span class="sub-heading-hint">Clickbait &amp; formatting cues</span>
+                </div>
+                <div class="stats-grid" id="statsGrid"></div>
+              </div>
+
+              <!-- Google News Cross-Check -->
+              <div class="sub-section google-section" id="googleSection">
+                <div class="google-header">
+                  <div class="google-title">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="2" y1="12" x2="22" y2="12"></line>
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                    </svg>
+                    <span>Google News Cross-Check</span>
+                  </div>
+                  <span class="status-pill" id="googleStatusPill"></span>
+                </div>
+                <p class="google-summary" id="googleSummary"></p>
+                <div class="google-meta-bar">
+                  <span class="google-query" id="googleQueryWrap"></span>
+                  <a class="external-link" id="googleSearchLink" target="_blank" rel="noopener noreferrer">Open on Google News &nearr;</a>
+                </div>
+                <div class="sources-list" id="sourcesList"></div>
+              </div>
+
+              <div class="disclaimer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                </svg>
+                <span>
+                  <strong>Disclaimer:</strong> Machine learning text classification evaluates linguistic patterns, tone, and vocabulary—it does not verify real-world factual truth. Always confirm critical claims with primary sources.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 2: 4-Pipeline Model Benchmark -->
+          <div class="tab-panel" id="panelBenchmark" role="tabpanel">
+            <h2 class="benchmark-title">NLP Pipeline Benchmark Comparison</h2>
+            <p class="benchmark-meta" id="benchmarkMeta">Loading model benchmark metrics...</p>
+            <div class="table-scroll">
+              <table class="benchmark-table">
+                <thead>
+                  <tr>
+                    <th>Pipeline Combination</th>
+                    <th class="num">Acc</th>
+                    <th class="num">Prec</th>
+                    <th class="num">Rec</th>
+                    <th class="num">F1</th>
+                  </tr>
+                </thead>
+                <tbody id="benchmarkBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
