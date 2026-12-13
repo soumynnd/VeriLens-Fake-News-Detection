@@ -22,10 +22,6 @@ const loadFakeBtn = document.getElementById("loadFakeBtn");
 const loadRealBtn = document.getElementById("loadRealBtn");
 const errorAlert = document.getElementById("errorAlert");
 
-const headerModelBadge = document.getElementById("headerModelBadge");
-const headerStatusDot = document.getElementById("headerStatusDot");
-const headerModelName = document.getElementById("headerModelName");
-
 const emptyState = document.getElementById("emptyState");
 const analyzingCard = document.getElementById("analyzingCard");
 const analyzingSub = document.getElementById("analyzingSub");
@@ -59,7 +55,6 @@ const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
 const BASE_ORIGIN = window.location.protocol === "file:" ? "http://127.0.0.1:8000" : "";
 const PREDICT_URL = `${BASE_ORIGIN}/predict`;
-const MODEL_INFO_URL = `${BASE_ORIGIN}/model-info`;
 
 let stepTimers = [];
 let lastReportData = null;
@@ -427,20 +422,6 @@ async function analyzeArticle(event) {
   }
 }
 
-async function loadModelInfo() {
-  try {
-    const res = await fetch(MODEL_INFO_URL);
-    if (!res.ok) return;
-    const data = await res.json();
-    const modelName = data.model_used || "NLP Classifier";
-    headerModelName.textContent = modelName;
-    headerStatusDot.classList.add("online");
-    headerModelBadge.title = `Active backend model: ${modelName}`;
-  } catch {
-    headerModelName.textContent = "Offline";
-  }
-}
-
 async function copyReportToClipboard() {
   if (!lastReportData) return;
   const d = lastReportData;
@@ -558,5 +539,4 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("DOMContentLoaded", () => {
   updateWordCount();
   renderHistory();
-  loadModelInfo();
 });

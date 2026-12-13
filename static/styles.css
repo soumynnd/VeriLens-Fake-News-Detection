@@ -107,42 +107,6 @@ body {
   color: var(--muted);
 }
 
-.header-model-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.85rem;
-  border-radius: 999px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  font-size: 0.79rem;
-  font-weight: 600;
-  color: var(--ink-secondary);
-  max-width: 100%;
-}
-
-.header-model-badge strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 340px;
-  display: inline-block;
-  vertical-align: bottom;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #94a3b8;
-  flex-shrink: 0;
-}
-
-.status-dot.online {
-  background: var(--real-accent);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
-}
-
 /* Main Workspace */
 .page-shell {
   max-width: 1200px;
